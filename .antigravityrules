@@ -42,3 +42,12 @@ This server's primary job in early phases is the WatermelonDB sync protocol: GET
 Dev runner: ts-node-dev (not ts-node, not nodemon). Script name must be "dev".
 
 No raw SQL strings anywhere — always go through Drizzle query builder or prepared statements.
+
+## Code Intelligence
+
+Before exploring the codebase with grep/file reads for structural questions
+(call graphs, route mappings, dead code, architecture overview), check if
+codebase-memory-mcp tools (search_graph, trace_call_path, get_architecture,
+detect_changes) can answer it directly — it's faster and uses far fewer tokens.
+This is a multi-repo workspace: mealko-client and mealko-server are indexed
+as separate projects. Use the `project` parameter to scope queries.
