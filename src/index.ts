@@ -19,6 +19,8 @@ initializeApp({
 // Routes
 // ---------------------------------------------------------------------------
 import syncRouter from './routes/sync';
+import authRouter from './routes/auth';
+import { verifyFirebaseToken } from './auth/middleware';
 
 const app = express();
 const PORT = process.env.PORT ?? 3000;
@@ -30,6 +32,9 @@ app.use(express.json());
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok', timestamp: new Date().toISOString() });
 });
+
+// Auth endpoints (Firebase authenticated)
+app.use('/auth', verifyFirebaseToken, authRouter);
 
 // Sync endpoints (WatermelonDB protocol)
 app.use('/sync', syncRouter);

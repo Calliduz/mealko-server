@@ -49,9 +49,9 @@ export const rangeTypeEnum = pgEnum("range_type", ["daily", "weekly"]);
 // ---------- Users ----------
 
 export const users = pgTable("users", {
-  id: uuid("id").primaryKey(),
+  id: text("id").primaryKey(),
   email: text("email").notNull().unique(),
-  passwordHash: text("password_hash").notNull(),
+  displayName: text("display_name"),
   defaultHouseholdSize: integer("default_household_size").notNull().default(1),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
@@ -61,7 +61,7 @@ export const users = pgTable("users", {
 
 export const ingredients = pgTable("ingredients", {
   id: uuid("id").primaryKey(),
-  userId: uuid("user_id").references(() => users.id), // null = built-in/global
+  userId: text("user_id").references(() => users.id), // null = built-in/global
   name: text("name").notNull(),
   category: text("category"),
   isStaple: boolean("is_staple").notNull().default(false),
@@ -88,7 +88,7 @@ export const ingredientAlternatives = pgTable("ingredient_alternatives", {
 
 export const recipes = pgTable("recipes", {
   id: uuid("id").primaryKey(),
-  userId: uuid("user_id").references(() => users.id), // null = built-in
+  userId: text("user_id").references(() => users.id), // null = built-in
   name: text("name").notNull(),
   description: text("description"),
   instructions: text("instructions"),
@@ -116,7 +116,7 @@ export const recipeIngredients = pgTable("recipe_ingredients", {
 
 export const mealPlans = pgTable("meal_plans", {
   id: uuid("id").primaryKey(),
-  userId: uuid("user_id").notNull().references(() => users.id),
+  userId: text("user_id").notNull().references(() => users.id),
   name: text("name").notNull(),
   rotationType: rotationTypeEnum("rotation_type").notNull().default("weekly"),
   occasionMode: occasionModeEnum("occasion_mode").notNull().default("everyday"),
@@ -154,7 +154,7 @@ export const mealSlotDishes = pgTable("meal_slot_dishes", {
 
 export const pantryItems = pgTable("pantry_items", {
   id: uuid("id").primaryKey(),
-  userId: uuid("user_id").notNull().references(() => users.id),
+  userId: text("user_id").notNull().references(() => users.id),
   ingredientId: uuid("ingredient_id").notNull().references(() => ingredients.id),
   runningLow: boolean("running_low").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -166,7 +166,7 @@ export const pantryItems = pgTable("pantry_items", {
 
 export const markets = pgTable("markets", {
   id: uuid("id").primaryKey(),
-  userId: uuid("user_id").notNull().references(() => users.id),
+  userId: text("user_id").notNull().references(() => users.id),
   name: text("name").notNull(),
   notes: text("notes"),
   sortOrder: integer("sort_order").notNull().default(0),
@@ -189,7 +189,7 @@ export const marketTags = pgTable("market_tags", {
 
 export const groceryLists = pgTable("grocery_lists", {
   id: uuid("id").primaryKey(),
-  userId: uuid("user_id").notNull().references(() => users.id),
+  userId: text("user_id").notNull().references(() => users.id),
   mealPlanId: uuid("meal_plan_id").notNull().references(() => mealPlans.id),
   rangeType: rangeTypeEnum("range_type").notNull().default("daily"),
   rangeStart: timestamp("range_start", { withTimezone: true }).notNull(),

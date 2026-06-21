@@ -6,6 +6,8 @@ declare global {
   namespace Express {
     interface Request {
       userId?: string;
+      userEmail?: string;
+      userDisplayName?: string;
     }
   }
 }
@@ -27,6 +29,8 @@ export async function verifyFirebaseToken(
   try {
     const decoded = await getAuth().verifyIdToken(idToken);
     req.userId = decoded.uid;
+    req.userEmail = decoded.email;
+    req.userDisplayName = decoded.name;
     next();
   } catch (err) {
     console.error('[auth] Token verification failed:', err);
