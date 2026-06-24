@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { getAuth } from 'firebase-admin/auth';
+import { mockUsers } from './mockUsers';
 
 // Extend Express Request to carry the verified Firebase user ID
 declare global {
@@ -26,6 +27,18 @@ export async function verifyFirebaseToken(
 
   const idToken = authHeader.split('Bearer ')[1];
 
+  // Dev/Test Mock Auth Bypass
+  if (process.env.ALLOW_MOCK_AUTH === 'true' && idToken.startsWith('mock-user-')) {
+    const mockUser = mockUsers.find((u) => u.uid === idToken);
+    if (mockUser) {
+      req.userId = mockUser.uid;
+      req.userEmail = mockUser.email;
+      req.userDisplayName = mockUser.name;
+      next();
+      return;
+    }
+  }
+
   try {
     const decoded = await getAuth().verifyIdToken(idToken);
     req.userId = decoded.uid;
@@ -37,3 +50,4 @@ export async function verifyFirebaseToken(
     res.status(401).json({ error: 'Invalid or expired token' });
   }
 }
+

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { Request, Response, NextFunction } from 'express';
 import { verifyFirebaseToken } from '../middleware';
 import { getAuth } from 'firebase-admin/auth';
@@ -101,4 +101,79 @@ describe('verifyFirebaseToken middleware', () => {
     expect(mockRequest.userDisplayName).toBe('Test User');
     expect(nextFunction).toHaveBeenCalled();
   });
+
+  describe('when ALLOW_MOCK_AUTH is enabled', () => {
+    const originalEnv = process.env.ALLOW_MOCK_AUTH;
+
+    beforeEach(() => {
+      process.env.ALLOW_MOCK_AUTH = 'true';
+    });
+
+    afterEach(() => {
+      process.env.ALLOW_MOCK_AUTH = originalEnv;
+    });
+
+    it('should bypass Firebase verification and attach mock user details if token matches a mock user', async () => {
+      mockRequest.headers = { authorization: 'Bearer mock-user-1' };
+
+      await verifyFirebaseToken(
+        mockRequest as Request,
+        mockResponse as Response,
+        nextFunction
+      );
+
+      expect(mockRequest.userId).toBe('mock-user-1');
+      expect(mockRequest.userEmail).toBe('alice@mealko.com');
+      expect(mockRequest.userDisplayName).toBe('Alice Meal Planner');
+      expect(nextFunction).toHaveBeenCalled();
+
+      // Ensure Firebase verifyIdToken was NOT called
+      const authInstance = getAuth();
+      expect(authInstance.verifyIdToken).not.toHaveBeenCalled();
+    });
+
+    it('should return 401 if mock token is used but not present in mockUsers list', async () => {
+      mockRequest.headers = { authorization: 'Bearer mock-user-nonexistent' };
+
+      await verifyFirebaseToken(
+        mockRequest as Request,
+        mockResponse as Response,
+        nextFunction
+      );
+
+      // It falls through to Firebase verification because lookup fails
+      // and then fails because verifyIdToken mock has no mock return value (fails)
+      expect(mockResponse.status).toHaveBeenCalledWith(401);
+      expect(nextFunction).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('when ALLOW_MOCK_AUTH is disabled', () => {
+    const originalEnv = process.env.ALLOW_MOCK_AUTH;
+
+    beforeEach(() => {
+      process.env.ALLOW_MOCK_AUTH = 'false';
+    });
+
+    afterEach(() => {
+      process.env.ALLOW_MOCK_AUTH = originalEnv;
+    });
+
+    it('should not bypass Firebase verification even if mock token format is sent', async () => {
+      mockRequest.headers = { authorization: 'Bearer mock-user-1' };
+      const authInstance = getAuth();
+      vi.mocked(authInstance.verifyIdToken).mockRejectedValueOnce(new Error('Invalid token'));
+
+      await verifyFirebaseToken(
+        mockRequest as Request,
+        mockResponse as Response,
+        nextFunction
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(401);
+      expect(authInstance.verifyIdToken).toHaveBeenCalledWith('mock-user-1');
+      expect(nextFunction).not.toHaveBeenCalled();
+    });
+  });
 });
+

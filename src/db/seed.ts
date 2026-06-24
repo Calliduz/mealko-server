@@ -1,14 +1,37 @@
 import 'dotenv/config';
 import crypto from 'crypto';
+import { eq } from 'drizzle-orm';
 import { db } from './client';
 import * as schema from './schema';
+import { mockUsers } from '../auth/mockUsers';
 
 async function seed() {
   console.log('🌱 Starting database seeding...');
 
   try {
+    // 0. Seed mock users
+    console.log('Seeding mock users...');
+    for (const u of mockUsers) {
+      const [existingUser] = await db
+        .select()
+        .from(schema.users)
+        .where(eq(schema.users.id, u.uid));
+      if (!existingUser) {
+        await db.insert(schema.users).values({
+          id: u.uid,
+          email: u.email,
+          displayName: u.name,
+          defaultHouseholdSize: u.defaultHouseholdSize,
+        });
+        console.log(`✅ Seeded mock user: ${u.email}`);
+      } else {
+        console.log(`⚠️ Mock user ${u.email} already exists. Skipping.`);
+      }
+    }
+
     // 1. Check if ingredients already exist to prevent duplicate seeding
     const existingIngredients = await db.select().from(schema.ingredients);
+
     if (existingIngredients.length > 0) {
       console.log(`⚠️ Database already has ${existingIngredients.length} ingredients. Skipping seeding.`);
       return;
